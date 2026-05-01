@@ -2,6 +2,7 @@ package top.wangjingxin.main;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import top.wangjingxin.util.Difficulty;
 
 import javax.swing.*;
 import java.awt.*;
@@ -20,15 +21,54 @@ public class MenuPage extends JFrame {
     
     @Autowired
     private WelcomePage welcomePage;
+    
+    private Difficulty selectedDifficulty = Difficulty.HARD;
 
     public void launch() {
         setBounds(300, 15, ALL_WIDTH, ALL_HEIGHT);
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         setLayout(null);
         
+        JLabel difficultyLabel = new JLabel("选择难度：");
+        difficultyLabel.setFont(new Font("微软雅黑", Font.BOLD, 24));
+        difficultyLabel.setBounds(300, 250, 150, 40);
+        difficultyLabel.setForeground(new Color(139, 69, 19));
+        add(difficultyLabel);
+        
+        JRadioButton easyButton = new JRadioButton("简单模式 (15x15, 较弱AI)");
+        easyButton.setFont(new Font("微软雅黑", Font.PLAIN, 16));
+        easyButton.setBounds(450, 250, 250, 40);
+        easyButton.setBackground(new Color(245, 222, 179));
+        easyButton.setFocusPainted(false);
+        easyButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                selectedDifficulty = Difficulty.EASY;
+            }
+        });
+        add(easyButton);
+        
+        JRadioButton hardButton = new JRadioButton("困难模式 (20x20, 普通AI)");
+        hardButton.setFont(new Font("微软雅黑", Font.PLAIN, 16));
+        hardButton.setBounds(450, 290, 250, 40);
+        hardButton.setBackground(new Color(245, 222, 179));
+        hardButton.setFocusPainted(false);
+        hardButton.setSelected(true);
+        hardButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                selectedDifficulty = Difficulty.HARD;
+            }
+        });
+        add(hardButton);
+        
+        ButtonGroup difficultyGroup = new ButtonGroup();
+        difficultyGroup.add(easyButton);
+        difficultyGroup.add(hardButton);
+        
         JButton startButton = new JButton("开始游戏");
         startButton.setFont(new Font("微软雅黑", Font.BOLD, 24));
-        startButton.setBounds(350, 300, 200, 60);
+        startButton.setBounds(350, 350, 200, 60);
         startButton.setBackground(new Color(139, 69, 19));
         startButton.setForeground(Color.WHITE);
         startButton.setFocusPainted(false);
@@ -42,7 +82,7 @@ public class MenuPage extends JFrame {
         
         JButton backButton = new JButton("返回主页");
         backButton.setFont(new Font("微软雅黑", Font.PLAIN, 18));
-        backButton.setBounds(350, 400, 200, 50);
+        backButton.setBounds(350, 450, 200, 50);
         backButton.setBackground(new Color(101, 67, 33));
         backButton.setForeground(Color.WHITE);
         backButton.setFocusPainted(false);
@@ -70,7 +110,7 @@ public class MenuPage extends JFrame {
     
     private void goToGamePage() {
         setVisible(false);
-        controllerAndView.launch();
+        controllerAndView.launch(selectedDifficulty);
     }
     
     private void goToWelcomePage() {
