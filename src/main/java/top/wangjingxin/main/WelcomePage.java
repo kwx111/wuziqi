@@ -22,8 +22,10 @@ public class WelcomePage extends JFrame {
     private MenuPage menuPage;
 
     public void launch() {
+        getContentPane().removeAll();
         setBounds(300, 15, ALL_WIDTH, ALL_HEIGHT);
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        setLayout(null);
         
         addKeyListener(new KeyAdapter() {
             @Override

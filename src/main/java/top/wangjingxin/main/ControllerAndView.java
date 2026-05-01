@@ -136,6 +136,7 @@ public class ControllerAndView extends JFrame {
     }
     
     private void initUI() {
+        getContentPane().removeAll();
         setBounds(ALL_LOCAL_X, ALL_LOCAL_Y, ALL_WIDTH, ALL_HEIGHT);
         setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         setLayout(null);
