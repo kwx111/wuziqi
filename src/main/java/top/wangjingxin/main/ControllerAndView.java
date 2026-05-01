@@ -8,6 +8,8 @@ import top.wangjingxin.util.Status;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
@@ -18,6 +20,8 @@ import java.awt.event.MouseEvent;
 public class ControllerAndView extends JFrame {
     @Autowired
     private AI ai;
+    @Autowired
+    private WelcomePage welcomePage;
     private static final int PAN_LOCAL_X = 150;
     private static final int PAN_LOCAL_Y = 40;
     private static final int PIECE_SIZE = 37;
@@ -40,6 +44,22 @@ public class ControllerAndView extends JFrame {
                 pieces[i][j] = Status.NONE;
         setBounds(ALL_LOCAL_X, ALL_LOCAL_Y, ALL_WIDTH, ALL_HEIGHT);
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        setLayout(null);
+        
+        JButton backButton = new JButton("返回主页");
+        backButton.setFont(new Font("微软雅黑", Font.PLAIN, 14));
+        backButton.setBounds(750, 20, 120, 30);
+        backButton.setBackground(new Color(139, 69, 19));
+        backButton.setForeground(Color.WHITE);
+        backButton.setFocusPainted(false);
+        backButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                goToWelcomePage();
+            }
+        });
+        add(backButton);
+        
         addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
                 Point p = local2point(e.getX(), e.getY());
@@ -82,6 +102,11 @@ public class ControllerAndView extends JFrame {
         if(n == 1){
             pieces[7][7] = Status.BLACK;
         }
+    }
+    
+    private void goToWelcomePage() {
+        setVisible(false);
+        welcomePage.launch();
     }
 
     private void judge(int a) {
@@ -137,6 +162,7 @@ public class ControllerAndView extends JFrame {
             gBack.drawString("白子赢了", BASE_LOCAL_X + (ALL_WIDTH >> 1), BASE_LOCAL_Y);
         }*/
         g.drawImage(background, 0, 0, null);
+        super.paint(g);
     }
 
 
