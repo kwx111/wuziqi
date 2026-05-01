@@ -4,6 +4,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import top.wangjingxin.ai.AI;
 import top.wangjingxin.util.Difficulty;
+import top.wangjingxin.util.GameSaver;
+import top.wangjingxin.util.GameState;
 import top.wangjingxin.util.Status;
 
 import javax.swing.*;
@@ -53,6 +55,15 @@ public class ControllerAndView extends JFrame {
     private Timer countdownTimer;
     private boolean isPlayerTurn = true;
     private JLabel timerLabel;
+    
+    private boolean isPaused = false;
+    private JButton pauseButton;
+    private Point lastPlayerMove = null;
+    private Point lastAIMove = null;
+    private boolean hasUndo = false;
+    private JButton undoButton;
+    
+    private boolean isResumed = false;
 
     public void launch() {
         launch(Difficulty.HARD);
@@ -64,6 +75,11 @@ public class ControllerAndView extends JFrame {
         this.pieces = new Status[boardSize][boardSize];
         this.remainingSeconds = TIMER_SECONDS;
         this.isPlayerTurn = true;
+        this.isPaused = false;
+        this.lastPlayerMove = null;
+        this.lastAIMove = null;
+        this.hasUndo = false;
+        this.isResumed = false;
         
         calculateBoardDimensions();
         
@@ -73,13 +89,119 @@ public class ControllerAndView extends JFrame {
             }
         }
         
+        initUI();
+        
+        setVisible(true);
+        
+        int n = JOptionPane.showConfirmDialog(null, "您要先手吗？", "请选择", JOptionPane.YES_NO_OPTION);
+        if (n == 1) {
+            isPlayerTurn = false;
+            int center = boardSize / 2;
+            pieces[center][center] = Status.BLACK;
+            lastAIMove = new Point(center, center);
+            isPlayerTurn = true;
+            resetTimer();
+        } else {
+            resetTimer();
+        }
+        
+        startTimer();
+    }
+    
+    public void launch(GameState gameState) {
+        this.currentDifficulty = gameState.getDifficulty();
+        this.boardSize = gameState.getBoardSize();
+        this.pieces = gameState.getPieces();
+        this.remainingSeconds = gameState.getRemainingSeconds();
+        this.isPlayerTurn = gameState.isPlayerTurn();
+        this.lastPlayerMove = gameState.getLastPlayerMove();
+        this.lastAIMove = gameState.getLastAIMove();
+        this.hasUndo = gameState.isHasUndo();
+        this.isPaused = false;
+        this.isResumed = true;
+        
+        calculateBoardDimensions();
+        initUI();
+        
+        setVisible(true);
+        
+        if (gameState.isPaused()) {
+            isPaused = true;
+            countdownTimer.stop();
+            pauseButton.setText("继续");
+            JOptionPane.showMessageDialog(null, "游戏已暂停，点击继续按钮恢复游戏", "游戏暂停", JOptionPane.INFORMATION_MESSAGE);
+        }
+        
+        startTimer();
+    }
+    
+    private void initUI() {
         setBounds(ALL_LOCAL_X, ALL_LOCAL_Y, ALL_WIDTH, ALL_HEIGHT);
-        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         setLayout(null);
+        
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosing(java.awt.event.WindowEvent windowEvent) {
+                saveCurrentGame();
+                System.exit(0);
+            }
+        });
+        
+        int buttonY = 20;
+        int buttonHeight = 30;
+        int buttonWidth = 90;
+        int spacing = 10;
+        int currentX = 20;
+        
+        timerLabel = new JLabel("剩余时间: 60秒");
+        timerLabel.setFont(new Font("微软雅黑", Font.BOLD, 16));
+        timerLabel.setBounds(currentX, buttonY, 150, buttonHeight);
+        timerLabel.setForeground(new Color(139, 69, 19));
+        add(timerLabel);
+        currentX += 150 + spacing;
+        
+        pauseButton = new JButton("暂停");
+        pauseButton.setFont(new Font("微软雅黑", Font.PLAIN, 14));
+        pauseButton.setBounds(currentX, buttonY, buttonWidth, buttonHeight);
+        pauseButton.setBackground(new Color(70, 130, 180));
+        pauseButton.setForeground(Color.WHITE);
+        pauseButton.setFocusPainted(false);
+        pauseButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                togglePause();
+            }
+        });
+        add(pauseButton);
+        currentX += buttonWidth + spacing;
+        
+        undoButton = new JButton("悔棋");
+        undoButton.setFont(new Font("微软雅黑", Font.PLAIN, 14));
+        undoButton.setBounds(currentX, buttonY, buttonWidth, buttonHeight);
+        undoButton.setBackground(new Color(60, 179, 113));
+        undoButton.setForeground(Color.WHITE);
+        undoButton.setFocusPainted(false);
+        undoButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                undoMove();
+            }
+        });
+        add(undoButton);
+        currentX += buttonWidth + spacing;
+        
+        updateUndoButtonState();
+        
+        JLabel difficultyLabel = new JLabel(currentDifficulty == Difficulty.EASY ? "简单模式 (15x15)" : "困难模式 (20x20)");
+        difficultyLabel.setFont(new Font("微软雅黑", Font.BOLD, 14));
+        difficultyLabel.setBounds(currentX, buttonY, 150, buttonHeight);
+        difficultyLabel.setForeground(new Color(101, 67, 33));
+        add(difficultyLabel);
         
         JButton backButton = new JButton("返回主页");
         backButton.setFont(new Font("微软雅黑", Font.PLAIN, 14));
-        backButton.setBounds(750, 20, 120, 30);
+        backButton.setBounds(750, buttonY, 120, buttonHeight);
         backButton.setBackground(new Color(139, 69, 19));
         backButton.setForeground(Color.WHITE);
         backButton.setFocusPainted(false);
@@ -87,26 +209,15 @@ public class ControllerAndView extends JFrame {
             @Override
             public void actionPerformed(ActionEvent e) {
                 stopTimer();
+                saveCurrentGame();
                 goToWelcomePage();
             }
         });
         add(backButton);
         
-        timerLabel = new JLabel("剩余时间: 60秒");
-        timerLabel.setFont(new Font("微软雅黑", Font.BOLD, 18));
-        timerLabel.setBounds(20, 20, 180, 30);
-        timerLabel.setForeground(new Color(139, 69, 19));
-        add(timerLabel);
-        
-        JLabel difficultyLabel = new JLabel(difficulty == Difficulty.EASY ? "简单模式 (15x15)" : "困难模式 (20x20)");
-        difficultyLabel.setFont(new Font("微软雅黑", Font.BOLD, 16));
-        difficultyLabel.setBounds(20, 55, 200, 25);
-        difficultyLabel.setForeground(new Color(101, 67, 33));
-        add(difficultyLabel);
-        
         addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
-                if (!isPlayerTurn) {
+                if (!isPlayerTurn || isPaused) {
                     return;
                 }
                 Point p = local2point(e.getX(), e.getY());
@@ -138,21 +249,83 @@ public class ControllerAndView extends JFrame {
                 }
             }
         }).start();
+    }
+    
+    private void saveCurrentGame() {
+        GameState gameState = new GameState();
+        gameState.setDifficulty(currentDifficulty);
+        gameState.setBoardSize(boardSize);
+        gameState.setPieces(pieces);
+        gameState.setRemainingSeconds(remainingSeconds);
+        gameState.setPlayerTurn(isPlayerTurn);
+        gameState.setLastPlayerMove(lastPlayerMove);
+        gameState.setLastAIMove(lastAIMove);
+        gameState.setHasUndo(hasUndo);
+        gameState.setPaused(isPaused);
         
-        setVisible(true);
-        
-        int n = JOptionPane.showConfirmDialog(null, "您要先手吗？", "请选择", JOptionPane.YES_NO_OPTION);
-        if (n == 1) {
-            isPlayerTurn = false;
-            int center = boardSize / 2;
-            pieces[center][center] = Status.BLACK;
-            isPlayerTurn = true;
-            resetTimer();
+        GameSaver.saveGame(gameState);
+    }
+    
+    private void togglePause() {
+        isPaused = !isPaused;
+        if (isPaused) {
+            countdownTimer.stop();
+            pauseButton.setText("继续");
+            JOptionPane.showMessageDialog(null, "游戏已暂停", "暂停", JOptionPane.INFORMATION_MESSAGE);
         } else {
-            resetTimer();
+            countdownTimer.start();
+            pauseButton.setText("暂停");
+        }
+    }
+    
+    private void undoMove() {
+        if (hasUndo) {
+            JOptionPane.showMessageDialog(null, "每局游戏只能悔棋一次！", "提示", JOptionPane.WARNING_MESSAGE);
+            return;
         }
         
-        startTimer();
+        if (lastPlayerMove == null && !isResumed) {
+            JOptionPane.showMessageDialog(null, "还没有落子，无法悔棋！", "提示", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        if (isPaused) {
+            JOptionPane.showMessageDialog(null, "游戏已暂停，请先继续游戏", "提示", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        if (!isPlayerTurn) {
+            JOptionPane.showMessageDialog(null, "等待电脑落子后才能悔棋！", "提示", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        if (lastPlayerMove != null) {
+            pieces[lastPlayerMove.x][lastPlayerMove.y] = Status.NONE;
+            lastPlayerMove = null;
+        }
+        
+        if (lastAIMove != null) {
+            pieces[lastAIMove.x][lastAIMove.y] = Status.NONE;
+            lastAIMove = null;
+        }
+        
+        hasUndo = true;
+        resetTimer();
+        updateUndoButtonState();
+        
+        JOptionPane.showMessageDialog(null, "悔棋成功！", "提示", JOptionPane.INFORMATION_MESSAGE);
+    }
+    
+    private void updateUndoButtonState() {
+        if (undoButton != null) {
+            if (hasUndo) {
+                undoButton.setBackground(Color.GRAY);
+                undoButton.setText("已悔棋");
+            } else {
+                undoButton.setBackground(new Color(60, 179, 113));
+                undoButton.setText("悔棋");
+            }
+        }
     }
     
     private void calculateBoardDimensions() {
@@ -177,8 +350,11 @@ public class ControllerAndView extends JFrame {
     
     private void playerMove(int x, int y) {
         pieces[x][y] = Status.WHITE;
+        lastPlayerMove = new Point(x, y);
+        
         if (ai.win(x, y, pieces, boardSize)) {
             stopTimer();
+            GameSaver.clearSavedGame();
             judge(1);
             return;
         }
@@ -186,14 +362,18 @@ public class ControllerAndView extends JFrame {
         isPlayerTurn = false;
         Point p = ai.doIt(pieces, currentDifficulty, boardSize);
         pieces[p.x][p.y] = Status.BLACK;
+        lastAIMove = p;
+        
         if (ai.win(p.x, p.y, pieces, boardSize)) {
             stopTimer();
+            GameSaver.clearSavedGame();
             judge(2);
             return;
         }
         
         isPlayerTurn = true;
         resetTimer();
+        saveCurrentGame();
     }
     
     private void randomPlayerMove() {
@@ -220,7 +400,7 @@ public class ControllerAndView extends JFrame {
         countdownTimer = new Timer(1000, new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (remainingSeconds > 0 && isPlayerTurn) {
+                if (remainingSeconds > 0 && isPlayerTurn && !isPaused) {
                     remainingSeconds--;
                     updateTimerLabel();
                     
@@ -230,7 +410,10 @@ public class ControllerAndView extends JFrame {
                 }
             }
         });
-        countdownTimer.start();
+        
+        if (!isPaused) {
+            countdownTimer.start();
+        }
     }
     
     private void stopTimer() {
@@ -268,17 +451,25 @@ public class ControllerAndView extends JFrame {
                     pieces[i][j] = Status.NONE;
                 }
             }
+            lastPlayerMove = null;
+            lastAIMove = null;
+            hasUndo = false;
+            updateUndoButtonState();
+            
             int nn = JOptionPane.showConfirmDialog(null, "您要先手吗？", "请选择", JOptionPane.YES_NO_OPTION);
             if (nn == 1) {
                 isPlayerTurn = false;
                 int center = boardSize / 2;
                 pieces[center][center] = Status.BLACK;
+                lastAIMove = new Point(center, center);
                 isPlayerTurn = true;
             }
             isPlayerTurn = true;
             resetTimer();
             startTimer();
+            saveCurrentGame();
         } else {
+            GameSaver.clearSavedGame();
             System.exit(0);
         }
     }
