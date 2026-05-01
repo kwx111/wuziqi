@@ -3,6 +3,8 @@ package top.wangjingxin.main;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import top.wangjingxin.util.Difficulty;
+import top.wangjingxin.util.GameSaver;
+import top.wangjingxin.util.GameState;
 
 import javax.swing.*;
 import java.awt.*;
@@ -30,14 +32,14 @@ public class MenuPage extends JFrame {
         setLayout(null);
         
         JLabel difficultyLabel = new JLabel("选择难度：");
-        difficultyLabel.setFont(new Font("微软雅黑", Font.BOLD, 24));
-        difficultyLabel.setBounds(300, 250, 150, 40);
+        difficultyLabel.setFont(new Font("微软雅黑", Font.BOLD, 22));
+        difficultyLabel.setBounds(300, 200, 130, 35);
         difficultyLabel.setForeground(new Color(139, 69, 19));
         add(difficultyLabel);
         
         JRadioButton easyButton = new JRadioButton("简单模式 (15x15, 较弱AI)");
         easyButton.setFont(new Font("微软雅黑", Font.PLAIN, 16));
-        easyButton.setBounds(450, 250, 250, 40);
+        easyButton.setBounds(440, 200, 230, 35);
         easyButton.setBackground(new Color(245, 222, 179));
         easyButton.setFocusPainted(false);
         easyButton.addActionListener(new ActionListener() {
@@ -50,7 +52,7 @@ public class MenuPage extends JFrame {
         
         JRadioButton hardButton = new JRadioButton("困难模式 (20x20, 普通AI)");
         hardButton.setFont(new Font("微软雅黑", Font.PLAIN, 16));
-        hardButton.setBounds(450, 290, 250, 40);
+        hardButton.setBounds(440, 240, 230, 35);
         hardButton.setBackground(new Color(245, 222, 179));
         hardButton.setFocusPainted(false);
         hardButton.setSelected(true);
@@ -66,9 +68,34 @@ public class MenuPage extends JFrame {
         difficultyGroup.add(easyButton);
         difficultyGroup.add(hardButton);
         
-        JButton startButton = new JButton("开始游戏");
-        startButton.setFont(new Font("微软雅黑", Font.BOLD, 24));
-        startButton.setBounds(350, 350, 200, 60);
+        int buttonY = 300;
+        int buttonHeight = 50;
+        int buttonWidth = 200;
+        int centerX = (ALL_WIDTH - buttonWidth) / 2;
+        int spacing = 20;
+        
+        boolean hasSavedGame = GameSaver.hasSavedGame();
+        
+        if (hasSavedGame) {
+            JButton continueButton = new JButton("继续游戏");
+            continueButton.setFont(new Font("微软雅黑", Font.BOLD, 20));
+            continueButton.setBounds(centerX, buttonY, buttonWidth, buttonHeight);
+            continueButton.setBackground(new Color(34, 139, 34));
+            continueButton.setForeground(Color.WHITE);
+            continueButton.setFocusPainted(false);
+            continueButton.addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    continueGame();
+                }
+            });
+            add(continueButton);
+            buttonY += buttonHeight + spacing;
+        }
+        
+        JButton startButton = new JButton("开始新游戏");
+        startButton.setFont(new Font("微软雅黑", Font.BOLD, 20));
+        startButton.setBounds(centerX, buttonY, buttonWidth, buttonHeight);
         startButton.setBackground(new Color(139, 69, 19));
         startButton.setForeground(Color.WHITE);
         startButton.setFocusPainted(false);
@@ -79,10 +106,11 @@ public class MenuPage extends JFrame {
             }
         });
         add(startButton);
+        buttonY += buttonHeight + spacing;
         
         JButton backButton = new JButton("返回主页");
         backButton.setFont(new Font("微软雅黑", Font.PLAIN, 18));
-        backButton.setBounds(350, 450, 200, 50);
+        backButton.setBounds(centerX, buttonY, buttonWidth, buttonHeight - 10);
         backButton.setBackground(new Color(101, 67, 33));
         backButton.setForeground(Color.WHITE);
         backButton.setFocusPainted(false);
@@ -106,6 +134,17 @@ public class MenuPage extends JFrame {
         }).start();
         
         setVisible(true);
+    }
+    
+    private void continueGame() {
+        GameState gameState = GameSaver.loadGame();
+        if (gameState == null) {
+            JOptionPane.showMessageDialog(null, "没有找到保存的游戏！", "错误", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        setVisible(false);
+        controllerAndView.launch(gameState);
     }
     
     private void goToGamePage() {
@@ -140,7 +179,7 @@ public class MenuPage extends JFrame {
         String title = "五子棋";
         FontMetrics fm = gBack.getFontMetrics();
         int titleX = (ALL_WIDTH - fm.stringWidth(title)) / 2;
-        gBack.drawString(title, titleX, 200);
+        gBack.drawString(title, titleX, 160);
         
         g.drawImage(background, 0, 0, null);
         paintComponents(g);
