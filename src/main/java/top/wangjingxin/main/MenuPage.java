@@ -98,10 +98,7 @@ public class MenuPage extends JFrame {
         gBack.drawString(title, titleX, 200);
         
         g.drawImage(background, 0, 0, null);
-        
-        for (java.awt.Component component : getContentPane().getComponents()) {
-            component.repaint();
-        }
+        super.paint(g);
     }
     
     private void drawChessboardBackground(Graphics g) {
