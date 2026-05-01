@@ -4,7 +4,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import top.wangjingxin.ai.AI;
 import top.wangjingxin.util.Difficulty;
-import top.wangjingxin.util.ImageUtil;
 import top.wangjingxin.util.Status;
 
 import javax.swing.*;
@@ -27,26 +26,27 @@ public class ControllerAndView extends JFrame {
     @Autowired
     private WelcomePage welcomePage;
     
-    private static final int PAN_LOCAL_X = 150;
-    private static final int PAN_LOCAL_Y = 40;
-    private static final int PIECE_SIZE = 37;
     private static final int ALL_LOCAL_X = 300;
     private static final int ALL_LOCAL_Y = 15;
     private static final int ALL_WIDTH = 900;
     private static final int ALL_HEIGHT = 700;
-    private static final int LATTICE_SIZE = 40;
-    private static final int BASE_LOCAL_X = 170;
-    private static final int BASE_LOCAL_Y = 58;
     
+    private static final int BOARD_PADDING = 50;
     private static final int TIMER_SECONDS = 60;
     
     private Difficulty currentDifficulty;
     private int boardSize;
+    private int latticeSize;
+    private int pieceSize;
+    private int boardStartX;
+    private int boardStartY;
+    private int boardWidth;
+    private int boardHeight;
+    
     private Status[][] pieces;
     private Image background = null;
     private Graphics gBack = null;
     private Point nowPoint = null;
-    private Status win = Status.NONE;
     private Random random = new Random();
     
     private int remainingSeconds = TIMER_SECONDS;
@@ -64,6 +64,8 @@ public class ControllerAndView extends JFrame {
         this.pieces = new Status[boardSize][boardSize];
         this.remainingSeconds = TIMER_SECONDS;
         this.isPlayerTurn = true;
+        
+        calculateBoardDimensions();
         
         for (int i = 0; i < boardSize; i++) {
             for (int j = 0; j < boardSize; j++) {
@@ -108,7 +110,7 @@ public class ControllerAndView extends JFrame {
                     return;
                 }
                 Point p = local2point(e.getX(), e.getY());
-                if (p.x < 0 || p.x >= boardSize || p.y < 0 || p.y >= boardSize) {
+                if (p == null || p.x < 0 || p.x >= boardSize || p.y < 0 || p.y >= boardSize) {
                     return;
                 }
                 if (pieces[p.x][p.y] != Status.NONE) {
@@ -151,6 +153,26 @@ public class ControllerAndView extends JFrame {
         }
         
         startTimer();
+    }
+    
+    private void calculateBoardDimensions() {
+        int availableWidth = ALL_WIDTH - 2 * BOARD_PADDING;
+        int availableHeight = ALL_HEIGHT - 2 * BOARD_PADDING;
+        
+        int maxLatticeByWidth = availableWidth / boardSize;
+        int maxLatticeByHeight = availableHeight / boardSize;
+        
+        latticeSize = Math.min(maxLatticeByWidth, maxLatticeByHeight);
+        latticeSize = Math.max(latticeSize, 25);
+        latticeSize = Math.min(latticeSize, 40);
+        
+        pieceSize = latticeSize - 3;
+        
+        boardWidth = (boardSize - 1) * latticeSize;
+        boardHeight = (boardSize - 1) * latticeSize;
+        
+        boardStartX = (ALL_WIDTH - boardWidth) / 2;
+        boardStartY = (ALL_HEIGHT - boardHeight) / 2;
     }
     
     private void playerMove(int x, int y) {
@@ -272,43 +294,115 @@ public class ControllerAndView extends JFrame {
             background = createImage(ALL_WIDTH, ALL_HEIGHT);
             gBack = background.getGraphics();
         }
-        Color color = gBack.getColor();
-        gBack.setColor(Color.blue);
+        
+        gBack.setColor(new Color(245, 222, 179));
         gBack.fillRect(0, 0, ALL_WIDTH, ALL_HEIGHT);
-        gBack.drawImage(ImageUtil.PAN, PAN_LOCAL_X, PAN_LOCAL_Y, null);
+        
+        drawChessboard(gBack);
+        
         if (nowPoint != null && nowPoint.x >= 0 && nowPoint.x < boardSize && nowPoint.y >= 0 && nowPoint.y < boardSize) {
-            Point p = point2local(nowPoint.x, nowPoint.y);
             if (pieces[nowPoint.x][nowPoint.y] == Status.NONE) {
-                gBack.fillOval(p.x, p.y, PIECE_SIZE, PIECE_SIZE);
+                Point p = point2local(nowPoint.x, nowPoint.y);
+                gBack.setColor(new Color(100, 100, 100, 100));
+                gBack.fillOval(p.x, p.y, pieceSize, pieceSize);
             }
         }
 
-        gBack.setColor(color);
         for (int i = 0; i < boardSize; i++) {
             for (int j = 0; j < boardSize; j++) {
                 if (pieces[i][j] == Status.BLACK) {
                     gBack.setColor(Color.BLACK);
                     Point p = point2local(i, j);
-                    gBack.fillOval(p.x, p.y, PIECE_SIZE, PIECE_SIZE);
+                    gBack.fillOval(p.x, p.y, pieceSize, pieceSize);
                 }
                 if (pieces[i][j] == Status.WHITE) {
                     gBack.setColor(Color.WHITE);
                     Point p = point2local(i, j);
-                    gBack.fillOval(p.x, p.y, PIECE_SIZE, PIECE_SIZE);
+                    gBack.fillOval(p.x, p.y, pieceSize, pieceSize);
+                    gBack.setColor(Color.LIGHT_GRAY);
+                    gBack.drawOval(p.x, p.y, pieceSize, pieceSize);
                 }
             }
         }
+        
         g.drawImage(background, 0, 0, null);
         paintComponents(g);
     }
+    
+    private void drawChessboard(Graphics g) {
+        g.setColor(new Color(139, 69, 19));
+        g.fillRect(boardStartX - 20, boardStartY - 20, boardWidth + 40, boardHeight + 40);
+        
+        g.setColor(new Color(205, 175, 149));
+        g.fillRect(boardStartX - 15, boardStartY - 15, boardWidth + 30, boardHeight + 30);
+        
+        g.setColor(new Color(101, 67, 33));
+        for (int i = 0; i < boardSize; i++) {
+            int x = boardStartX + i * latticeSize;
+            g.drawLine(x, boardStartY, x, boardStartY + boardHeight);
+        }
+        for (int j = 0; j < boardSize; j++) {
+            int y = boardStartY + j * latticeSize;
+            g.drawLine(boardStartX, y, boardStartX + boardWidth, y);
+        }
+        
+        drawStarPoints(g);
+    }
+    
+    private void drawStarPoints(Graphics g) {
+        g.setColor(Color.BLACK);
+        int starSize = latticeSize / 4;
+        
+        int center = boardSize / 2;
+        drawStarPoint(g, center, center, starSize);
+        
+        if (boardSize >= 15) {
+            int offset = boardSize / 4;
+            drawStarPoint(g, center - offset, center - offset, starSize);
+            drawStarPoint(g, center + offset, center - offset, starSize);
+            drawStarPoint(g, center - offset, center + offset, starSize);
+            drawStarPoint(g, center + offset, center + offset, starSize);
+        }
+    }
+    
+    private void drawStarPoint(Graphics g, int x, int y, int size) {
+        Point p = point2local(x, y);
+        int centerX = p.x + pieceSize / 2;
+        int centerY = p.y + pieceSize / 2;
+        g.fillOval(centerX - size / 2, centerY - size / 2, size, size);
+    }
 
     private Point local2point(int localX, int localY) {
-        int x = (localX - BASE_LOCAL_X) / PIECE_SIZE;
-        int y = (localY - BASE_LOCAL_Y) / PIECE_SIZE;
+        int halfLattice = latticeSize / 2;
+        
+        int relativeX = localX - boardStartX;
+        int relativeY = localY - boardStartY;
+        
+        if (relativeX < -halfLattice || relativeX > boardWidth + halfLattice ||
+            relativeY < -halfLattice || relativeY > boardHeight + halfLattice) {
+            return null;
+        }
+        
+        int x = Math.round((float) relativeX / latticeSize);
+        int y = Math.round((float) relativeY / latticeSize);
+        
+        x = Math.max(0, Math.min(boardSize - 1, x));
+        y = Math.max(0, Math.min(boardSize - 1, y));
+        
+        int expectedX = boardStartX + x * latticeSize;
+        int expectedY = boardStartY + y * latticeSize;
+        
+        if (Math.abs(localX - expectedX) > halfLattice || Math.abs(localY - expectedY) > halfLattice) {
+            return null;
+        }
+        
         return new Point(x, y);
     }
 
     private Point point2local(int x, int y) {
-        return new Point((BASE_LOCAL_X + LATTICE_SIZE * x) - (PIECE_SIZE >> 1), (BASE_LOCAL_Y + LATTICE_SIZE * y) - (PIECE_SIZE >> 1));
+        int centerX = boardStartX + x * latticeSize;
+        int centerY = boardStartY + y * latticeSize;
+        
+        return new Point(centerX - pieceSize / 2, centerY - pieceSize / 2);
     }
 }
