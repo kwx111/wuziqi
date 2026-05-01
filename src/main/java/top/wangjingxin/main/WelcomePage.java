@@ -85,6 +85,7 @@ public class WelcomePage extends JFrame {
         gBack.drawString(hint, hintX, 400);
         
         g.drawImage(background, 0, 0, null);
+        super.paint(g);
     }
     
     private void drawChessboardBackground(Graphics g) {
