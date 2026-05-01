@@ -27,6 +27,7 @@ public class MenuPage extends JFrame {
     private Difficulty selectedDifficulty = Difficulty.HARD;
 
     public void launch() {
+        getContentPane().removeAll();
         setBounds(300, 15, ALL_WIDTH, ALL_HEIGHT);
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         setLayout(null);
@@ -134,6 +135,8 @@ public class MenuPage extends JFrame {
         }).start();
         
         setVisible(true);
+        validate();
+        repaint();
     }
     
     private void continueGame() {
