@@ -79,6 +79,11 @@ public class MenuPage extends JFrame {
     }
 
     @Override
+    public void update(Graphics g) {
+        paint(g);
+    }
+    
+    @Override
     public void paint(Graphics g) {
         if (background == null) {
             background = createImage(ALL_WIDTH, ALL_HEIGHT);
@@ -98,7 +103,7 @@ public class MenuPage extends JFrame {
         gBack.drawString(title, titleX, 200);
         
         g.drawImage(background, 0, 0, null);
-        super.paint(g);
+        paintComponents(g);
     }
     
     private void drawChessboardBackground(Graphics g) {

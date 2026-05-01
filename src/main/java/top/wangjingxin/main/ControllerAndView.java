@@ -126,6 +126,12 @@ public class ControllerAndView extends JFrame {
 
     }
 
+    @Override
+    public void update(Graphics g) {
+        paint(g);
+    }
+    
+    @Override
     public void paint(Graphics g) {
         if (background == null) {
             background = createImage(ALL_WIDTH, ALL_HEIGHT);
@@ -162,7 +168,7 @@ public class ControllerAndView extends JFrame {
             gBack.drawString("白子赢了", BASE_LOCAL_X + (ALL_WIDTH >> 1), BASE_LOCAL_Y);
         }*/
         g.drawImage(background, 0, 0, null);
-        super.paint(g);
+        paintComponents(g);
     }
 
 
